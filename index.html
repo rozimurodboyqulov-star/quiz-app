@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TATU Quiz App</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            background-color: #f4f7f9; 
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+            padding: 20px;
+        }
+        .header { color: #0088cc; margin-bottom: 20px; }
+        .subject-card {
+            background: white;
+            width: 100%;
+            max-width: 400px;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: 0.3s;
+            text-align: center;
+            font-weight: bold;
+        }
+        .subject-card:hover { border-color: #0088cc; transform: translateY(-3px); }
+    </style>
+</head>
+<body>
+    <h1 class="header">TATU Quiz Platformasi</h1>
+    <p>Yo'nalishni tanlang:</p>
+
+    <div class="subject-card" onclick="selectSubject('Ma\'lumotlar tuzilmasi')">📚 Ma'lumotlar tuzilmasi</div>
+    <div class="subject-card" onclick="selectSubject('SQL')">💾 Ma'lumotlar bazasi (SQL)</div>
+    <div class="subject-card" onclick="selectSubject('Tarmoq')">🌐 Kompyuter tarmoqlari</div>
+    <div class="subject-card" onclick="selectSubject('Kiber')">🛡️ Kiberxavfsizlik</div>
+
+    <script>
+        // Telegram bilan aloqa o'rnatamiz
+        let tg = window.Telegram.WebApp;
+        tg.expand(); // Ilovani to'liq ekranga ochish
+
+        function selectSubject(name) {
+            // Tanlangan fan nomini botga yuboramiz
+            tg.sendData(name);
+            tg.close(); // Ilovani yopamiz
+        }
+    </script>
+</body>
+</html>
