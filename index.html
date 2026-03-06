@@ -2,152 +2,94 @@
 <html lang="uz">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>TATU Smart Quiz</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Elite Quiz System</title>
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <style>
-        :root { --primary: #0088cc; --bg: #0f172a; }
-        body { 
-            font-family: 'Segoe UI', sans-serif; 
-            margin: 0; padding: 20px; 
-            background: var(--bg);
-            color: white; overflow-x: hidden;
-        }
-        /* Zamonaviy Blur fon */
-        .bg-blur {
-            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-            background: radial-gradient(circle at 20% 30%, #1e40af 0%, transparent 40%),
-                        radial-gradient(circle at 80% 70%, #7c3aed 0%, transparent 40%);
-            filter: blur(80px); z-index: -1;
-        }
-        .container { max-width: 500px; margin: 0 auto; z-index: 1; }
-        .card { 
-            background: rgba(255, 255, 255, 0.1); 
-            backdrop-filter: blur(15px);
-            border-radius: 20px; padding: 20px; 
-            border: 1px solid rgba(255,255,255,0.1);
-            margin-bottom: 20px;
-        }
-        .timer { font-size: 24px; font-weight: bold; color: #fbbf24; margin-bottom: 10px; }
-        .btn { 
-            width: 100%; padding: 15px; margin: 10px 0; border: none; 
-            border-radius: 12px; background: var(--primary); color: white;
-            font-size: 16px; font-weight: 600; cursor: pointer; transition: 0.2s;
-        }
-        .btn:active { transform: scale(0.98); }
-        .option-btn { background: rgba(255,255,255,0.05); text-align: left; }
-        .option-btn:hover { background: rgba(255,255,255,0.15); }
-        .hidden { display: none; }
+        :root { --tg-theme-bg-color: #17212b; --tg-theme-button-color: #2ea6ff; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: var(--tg-theme-bg-color); color: white; margin: 0; padding: 20px; overflow-x: hidden; }
+        .header { text-align: center; padding: 20px 0; }
+        .subject-card { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 15px; padding: 20px; margin-bottom: 15px; cursor: pointer; transition: 0.3s; display: flex; align-items: center; justify-content: space-between; }
+        .subject-card:hover { transform: scale(1.02); background: rgba(255,255,255,0.1); }
+        .subject-card i { font-size: 24px; color: var(--tg-theme-button-color); }
+        .quiz-container { display: none; text-align: center; }
+        .timer-bar { width: 100%; height: 6px; background: #333; border-radius: 3px; margin: 20px 0; overflow: hidden; }
+        .progress { width: 100%; height: 100%; background: #2ea6ff; transition: linear; }
+        .btn { display: block; width: 100%; padding: 15px; margin: 10px 0; border: none; border-radius: 10px; background: #242f3d; color: white; font-size: 16px; cursor: pointer; border: 1px solid rgba(255,255,255,0.1); }
+        .btn:active { background: #2ea6ff; }
     </style>
 </head>
 <body>
-    <div class="bg-blur"></div>
-    <div class="container">
-        <div id="subject-screen" class="card">
-            <h2>🎓 Fan tanlang</h2>
-            <button class="btn" onclick="startQuiz('DataStructures')">Ma'lumotlar tuzilmasi</button>
-            <button class="btn" onclick="startQuiz('SQL')">Ma'lumotlar bazasi (SQL)</button>
-            <button class="btn" onclick="startQuiz('Network')">Kompyuter tarmoqlari</button>
-            <button class="btn" onclick="startQuiz('Cyber')">Kiberxavfsizlik</button>
-            <button class="btn" onclick="startQuiz('AI')">Sun'iy intellekt (AI)</button>
+    <div id="main-menu">
+        <div class="header">
+            <h2>📚 Fanlararo Quiz</h2>
+            <p>Bilimingizni sinab ko'ring</p>
         </div>
+        <div class="subject-card" onclick="startQuiz('Informatika')">
+            <span>💻 Informatika</span>
+            <span>➡️</span>
+        </div>
+        <div class="subject-card" onclick="startQuiz('Matematika')">
+            <span>📐 Matematika</span>
+            <span>➡️</span>
+        </div>
+        <div class="subject-card" onclick="startQuiz('Ingliz tili')">
+            <span>🇬🇧 Ingliz tili</span>
+            <span>➡️</span>
+        </div>
+    </div>
 
-        <div id="quiz-screen" class="card hidden">
-            <div class="timer" id="timer">00:00</div>
-            <div id="progress">Savol: 1/10</div>
-            <h3 id="question-text">Savol matni shu yerda chiqadi?</h3>
-            <div id="options-container"></div>
-        </div>
-
-        <div id="result-screen" class="card hidden">
-            <h2>🎉 Test yakunlandi!</h2>
-            <p id="result-score" style="font-size: 20px;"></p>
-            <p id="result-time"></p>
-            <button class="btn" onclick="sendResult()">Natijani botga yuborish</button>
-        </div>
+    <div id="quiz-screen" class="quiz-container">
+        <h3 id="question-text">Savol yuklanmoqda...</h3>
+        <div class="timer-bar"><div id="progress-line" class="progress"></div></div>
+        <div id="options-container"></div>
     </div>
 
     <script>
         let tg = window.Telegram.WebApp;
         tg.expand();
-
+        
         const questions = {
-            'AI': [
-                {q: "Neyron tarmoqlar qaysi organga taqlid qiladi?", o: ["Yurak", "Miya", "O'pka"], c: "Miya"},
-                {q: "AI asoschisi kim?", o: ["Alan Turing", "Steve Jobs", "Bill Gates"], c: "Alan Turing"},
-                {q: "Mashinali o'rganish turlari nechta?", o: ["2 ta", "3 ta", "5 ta"], c: "3 ta"},
-                {q: "NLP nima?", o: ["Tabiiy tilni qayta ishlash", "Tarmoq protokoli", "Dasturlash tili"], c: "Tabiiy tilni qayta ishlash"},
-                {q: "Deep Learning nimaga asoslangan?", o: ["Matritsalarga", "Ko'p qatlamli neyronlarga", "Fayllarga"], c: "Ko'p qatlamli neyronlarga"},
-                {q: "Python'da AI kutubxonasi?", o: ["TensorFlow", "Django", "Flask"], c: "TensorFlow"},
-                {q: "Kuchaytirilgan o'rganish nima?", o: ["Reinforcement Learning", "Supervised", "Unsupervised"], c: "Reinforcement Learning"},
-                {q: "Computer Vision nima?", o: ["Kompyuter ko'rishi", "Ovozni aniqlash", "Matn yozish"], c: "Kompyuter ko'rishi"},
-                {q: "Chatbotlar asosi?", o: ["LLM", "HTTP", "FTP"], c: "LLM"},
-                {q: "AI'da 'Training' nima?", o: ["Modelni o'qitish", "Ma'lumotni o'chirish", "Xatolik"], c: "Modelni o'qitish"}
-            ],
-            // Boshqa fanlar ham shu tartibda 10 tadan qo'shiladi...
+            'Informatika': [
+                {q: "Python asoschisi kim?", o: ["Gvido van Rossum", "Bill Gates", "Mark Zuckerberg"], c: 0},
+                {q: "HTTP nima?", o: ["Protokol", "Dastur", "Operatsion tizim"], c: 0}
+            ]
+            // Boshqa savollarni ham shu formatda qo'shish mumkin
         };
 
         let currentSubject = "";
         let currentIdx = 0;
         let score = 0;
-        let timerInterval;
-        let seconds = 0;
 
         function startQuiz(sub) {
             currentSubject = sub;
-            currentIdx = 0; score = 0; seconds = 0;
-            document.getElementById('subject-screen').classList.add('hidden');
-            document.getElementById('quiz-screen').classList.remove('hidden');
-            startTimer();
+            document.getElementById('main-menu').style.display = 'none';
+            document.getElementById('quiz-screen').style.display = 'block';
             showQuestion();
         }
 
-        function startTimer() {
-            timerInterval = setInterval(() => {
-                seconds++;
-                let m = Math.floor(seconds / 60).toString().padStart(2, '0');
-                let s = (seconds % 60).toString().padStart(2, '0');
-                document.getElementById('timer').innerText = `${m}:${s}`;
-            }, 1000);
-        }
-
         function showQuestion() {
-            let qData = questions['AI'][currentIdx]; // Namuna uchun faqat AI
-            document.getElementById('progress').innerText = `Savol: ${currentIdx + 1}/10`;
-            document.getElementById('question-text').innerText = qData.q;
-            let container = document.getElementById('options-container');
-            container.innerHTML = "";
-            qData.o.forEach(opt => {
+            let q = questions[currentSubject][currentIdx];
+            document.getElementById('question-text').innerText = q.q;
+            let optDiv = document.getElementById('options-container');
+            optDiv.innerHTML = "";
+            q.o.forEach((opt, index) => {
                 let b = document.createElement('button');
-                b.className = "btn option-btn";
+                b.className = "btn";
                 b.innerText = opt;
-                b.onclick = () => checkAns(opt);
-                container.appendChild(b);
+                b.onclick = () => checkAnswer(index);
+                optDiv.appendChild(b);
             });
         }
 
-        function checkAns(ans) {
-            if(ans === questions['AI'][currentIdx].c) score++;
+        function checkAnswer(idx) {
+            if(idx === questions[currentSubject][currentIdx].c) score++;
             currentIdx++;
-            if(currentIdx < 10) showQuestion();
-            else finishQuiz();
-        }
-
-        function finishQuiz() {
-            clearInterval(timerInterval);
-            document.getElementById('quiz-screen').classList.add('hidden');
-            document.getElementById('result-screen').classList.remove('hidden');
-            document.getElementById('result-score').innerText = `Ball: ${score}/10`;
-            document.getElementById('result-time').innerText = `Vaqt: ${document.getElementById('timer').innerText}`;
-        }
-
-        function sendResult() {
-            let data = {
-                score: score,
-                time: document.getElementById('timer').innerText,
-                subject: currentSubject
-            };
-            tg.sendData(JSON.stringify(data));
+            if(currentIdx < questions[currentSubject].length) {
+                showQuestion();
+            } else {
+                tg.sendData(JSON.stringify({sub: currentSubject, score: score, total: questions[currentSubject].length}));
+            }
         }
     </script>
 </body>
